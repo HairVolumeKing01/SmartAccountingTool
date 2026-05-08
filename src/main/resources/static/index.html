@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💰 省钱小管家 - SmartAccountingTool</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <header>
+        <div class="logo">
+            <span class="logo-icon">🐷</span>
+            <h1>省钱小管家</h1>
+        </div>
+        <nav class="tabs">
+            <button class="tab active" data-tab="expense">📝 记账</button>
+            <button class="tab" data-tab="report">📊 报表</button>
+            <button class="tab" data-tab="budget">🎯 预算</button>
+            <button class="tab" data-tab="ai">🤖 AI助手</button>
+        </nav>
+    </header>
+
+    <!-- 主内容区 -->
+    <main>
+        <!-- 记账页面 -->
+        <section id="tab-expense" class="tab-content active">
+            <div class="card expense-form-card">
+                <h2>💸 新增支出</h2>
+                <form id="expense-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>金额 (¥)</label>
+                            <input type="number" id="expense-amount" step="0.01" min="0.01" placeholder="0.00" required>
+                        </div>
+                        <div class="form-group">
+                            <label>日期</label>
+                            <input type="date" id="expense-date" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>分类</label>
+                            <input list="expense-category-list" id="expense-category" autocomplete="off" placeholder="选择或输入新分类..." required>
+                            <datalist id="expense-category-list"></datalist>
+                        </div>
+                        <div class="form-group">
+                            <label>备注</label>
+                            <input type="text" id="expense-desc" placeholder="买了什么..." maxlength="200">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary" id="btn-expense-submit">✨ 记录支出</button>
+                    <button type="button" class="btn btn-small" id="btn-expense-cancel" style="display:none">取消编辑</button>
+                </form>
+            </div>
+
+            <div class="card expense-list-card">
+                <div class="card-header">
+                    <h2>📋 支出记录</h2>
+                    <div class="filter-row">
+                        <input type="date" id="filter-start">
+                        <span>至</span>
+                        <input type="date" id="filter-end">
+                        <select id="filter-category">
+                            <option value="">全部分类</option>
+                        </select>
+                        <button class="btn btn-small" id="btn-filter">筛选</button>
+                    </div>
+                </div>
+                <div id="expense-list" class="expense-list">
+                    <p class="empty-hint">还没有支出记录哦，开始记账吧～ ✨</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 报表页面 -->
+        <section id="tab-report" class="tab-content">
+            <div class="card">
+                <h2>📊 支出报表</h2>
+                <div class="report-controls">
+                    <select id="report-type">
+                        <option value="monthly">月度报表</option>
+                        <option value="weekly">周报表</option>
+                        <option value="comparison">月对比</option>
+                    </select>
+                    <div id="report-date-inputs"></div>
+                    <button class="btn btn-small btn-primary" id="btn-report">生成报表</button>
+                </div>
+            </div>
+            <div class="card" id="report-chart-card" style="display:none">
+                <div class="chart-container">
+                    <canvas id="pie-chart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <canvas id="bar-chart"></canvas>
+                </div>
+            </div>
+            <div class="card" id="report-summary-card" style="display:none">
+                <h3>📋 分类明细</h3>
+                <div id="report-summary"></div>
+                <div class="report-total" id="report-total"></div>
+            </div>
+        </section>
+
+        <!-- 预算页面 -->
+        <section id="tab-budget" class="tab-content">
+            <div class="card">
+                <h2>🎯 预算设置</h2>
+                <form id="budget-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>分类</label>
+                            <input list="budget-category-list" id="budget-category" autocomplete="off" placeholder="选择或输入分类..." required>
+                            <datalist id="budget-category-list"></datalist>
+                        </div>
+                        <div class="form-group">
+                            <label>限额 (¥)</label>
+                            <input type="number" id="budget-amount" step="0.01" min="0.01" placeholder="预算金额" required>
+                        </div>
+                        <div class="form-group">
+                            <label>周期</label>
+                            <select id="budget-period">
+                                <option value="MONTHLY">月度</option>
+                                <option value="WEEKLY">每周</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">💾 保存预算</button>
+                </form>
+            </div>
+            <div class="card" id="budget-list-card">
+                <h3>📋 当前预算</h3>
+                <div id="budget-list">
+                    <p class="empty-hint">还没有设置预算哦，设置预算帮你省钱～ 🎯</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- AI 助手页面 -->
+        <section id="tab-ai" class="tab-content">
+            <div class="card ai-chat-card">
+                <div class="ai-header">
+                    <span class="ai-avatar">🐷</span>
+                    <div>
+                        <h3>省钱小猪 AI 助手</h3>
+                        <p class="ai-subtitle">跟我说说你花了什么钱，我帮你记账、分析、省钱！</p>
+                    </div>
+                </div>
+                <div class="ai-messages" id="ai-messages">
+                    <div class="ai-msg ai-msg-bot">
+                        <span class="ai-msg-avatar">🐷</span>
+                        <div class="ai-msg-bubble">
+                            嗨！我是省钱小猪～你可以直接告诉我你今天花了什么钱，比如：<br>
+                            💬 "午饭吃了碗面花了25块"<br>
+                            💬 "帮我分析一下这个月哪里花太多了"<br>
+                            我会自动帮你记账，还会给你省钱建议哦！💰
+                        </div>
+                    </div>
+                </div>
+                <div class="ai-quick-actions">
+                    <button class="btn btn-small ai-quick-btn" data-text="帮我分析本月的消费情况">📊 分析本月消费</button>
+                    <button class="btn btn-small ai-quick-btn" data-text="我哪些地方超预算了？">⚠️ 检查预算</button>
+                    <button class="btn btn-small ai-quick-btn" data-text="给我一些省钱建议">💡 省钱建议</button>
+                </div>
+                <div class="ai-input-row">
+                    <input type="text" id="ai-input" placeholder="告诉我你花了什么钱，比如：今天打车花了30块..." autocomplete="off">
+                    <button class="btn btn-primary" id="btn-ai-send">发送 💬</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 超限威胁弹窗 -->
+    <div id="threat-overlay" class="threat-overlay hidden">
+        <div class="threat-box">
+            <div class="threat-skull">💀</div>
+            <h2 class="threat-title" id="threat-title">警告！</h2>
+            <p class="threat-message" id="threat-message"></p>
+            <div class="threat-details" id="threat-details"></div>
+            <button class="btn btn-danger" id="btn-close-threat">我知道了 😭</button>
+        </div>
+    </div>
+
+    <script src="/js/app.js"></script>
+</body>
+</html>

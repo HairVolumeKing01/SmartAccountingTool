@@ -1,0 +1,51 @@
+package com.accounting.service;
+
+import com.accounting.entity.Budget;
+import com.accounting.entity.Category;
+import com.accounting.repository.BudgetRepository;
+import org.springframework.stereotype.Service;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class BudgetService {
+    private final BudgetRepository budgetRepository;
+    private final CategoryService categoryService;
+
+    public BudgetService(BudgetRepository budgetRepository, CategoryService categoryService) {
+        this.budgetRepository = budgetRepository;
+        this.categoryService = categoryService;
+    }
+
+    public List<Budget> findAll() {
+        return budgetRepository.findAll();
+    }
+
+    public Budget save(Long categoryId, BigDecimal amount, String periodType) {
+        Category category = categoryService.findById(categoryId);
+        if (category == null) throw new RuntimeException("分类不存在");
+
+        Optional<Budget> existing = budgetRepository.findByCategoryId(categoryId);
+        Budget budget;
+        if (existing.isPresent()) {
+            budget = existing.get();
+        } else {
+            budget = new Budget();
+            budget.setCategory(category);
+        }
+        budget.setAmount(amount);
+        budget.setPeriodType(periodType != null ? periodType : "MONTHLY");
+        budget.setUpdatedAt(LocalDateTime.now());
+        return budgetRepository.save(budget);
+    }
+
+    public void delete(Long id) {
+        budgetRepository.deleteById(id);
+    }
+
+    public Optional<Budget> findByCategoryId(Long categoryId) {
+        return budgetRepository.findByCategoryId(categoryId);
+    }
+}
