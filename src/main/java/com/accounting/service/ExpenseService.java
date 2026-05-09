@@ -18,19 +18,20 @@ public class ExpenseService {
         this.categoryService = categoryService;
     }
 
-    public List<Expense> findAll(LocalDate start, LocalDate end, Long categoryId) {
+    public List<Expense> findAll(Long userId, LocalDate start, LocalDate end, Long categoryId) {
         if (start == null) start = LocalDate.now().withDayOfMonth(1);
         if (end == null) end = LocalDate.now();
         if (categoryId != null) {
-            return expenseRepository.findByCategoryIdAndExpenseDateBetween(categoryId, start, end);
+            return expenseRepository.findByUserIdAndCategoryIdAndExpenseDateBetween(userId, categoryId, start, end);
         }
-        return expenseRepository.findByExpenseDateBetweenOrderByExpenseDateDesc(start, end);
+        return expenseRepository.findByUserIdAndExpenseDateBetweenOrderByExpenseDateDesc(userId, start, end);
     }
 
-    public Expense create(BigDecimal amount, Long categoryId, String description, LocalDate expenseDate) {
+    public Expense create(Long userId, BigDecimal amount, Long categoryId, String description, LocalDate expenseDate) {
         Category category = categoryService.findById(categoryId);
         if (category == null) throw new RuntimeException("分类不存在");
         Expense expense = new Expense();
+        expense.setUserId(userId);
         expense.setAmount(amount);
         expense.setCategory(category);
         expense.setDescription(description);
@@ -54,11 +55,11 @@ public class ExpenseService {
         return expenseRepository.save(expense);
     }
 
-    public BigDecimal sumByCategoryAndRange(Long categoryId, LocalDate start, LocalDate end) {
-        return expenseRepository.sumAmountByCategoryAndDateRange(categoryId, start, end);
+    public BigDecimal sumByCategoryAndRange(Long userId, Long categoryId, LocalDate start, LocalDate end) {
+        return expenseRepository.sumAmountByCategoryAndDateRange(userId, categoryId, start, end);
     }
 
-    public List<Object[]> sumGroupByCategory(LocalDate start, LocalDate end) {
-        return expenseRepository.sumGroupByCategory(start, end);
+    public List<Object[]> sumGroupByCategory(Long userId, LocalDate start, LocalDate end) {
+        return expenseRepository.sumGroupByCategory(userId, start, end);
     }
 }

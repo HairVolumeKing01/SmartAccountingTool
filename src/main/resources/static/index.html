@@ -18,8 +18,15 @@
             <button class="tab active" data-tab="expense">📝 记账</button>
             <button class="tab" data-tab="report">📊 报表</button>
             <button class="tab" data-tab="budget">🎯 预算</button>
-            <button class="tab" data-tab="ai">🤖 AI助手</button>
         </nav>
+        <div class="header-right">
+            <button id="btn-login" class="btn btn-small">🔑 登录</button>
+            <div id="user-info" class="user-info hidden">
+                <span class="user-avatar">🐷</span>
+                <span id="username-display"></span>
+                <button id="btn-logout" class="btn btn-small btn-logout">退出</button>
+            </div>
+        </div>
     </header>
 
     <!-- 主内容区 -->
@@ -136,10 +143,60 @@
                 </div>
             </div>
         </section>
+    </main>
 
-        <!-- AI 助手页面 -->
-        <section id="tab-ai" class="tab-content">
-            <div class="card ai-chat-card">
+    <!-- 登录弹窗 -->
+    <div id="login-overlay" class="overlay hidden">
+        <div class="auth-box">
+            <h2>🔑 登录</h2>
+            <form id="login-form">
+                <div class="form-group">
+                    <label>用户名</label>
+                    <input type="text" id="login-username" placeholder="请输入用户名" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <input type="password" id="login-password" placeholder="请输入密码" required autocomplete="current-password">
+                </div>
+                <div class="auth-error" id="login-error"></div>
+                <button type="submit" class="btn btn-primary auth-btn">✨ 登录</button>
+            </form>
+            <button id="btn-demo-login" class="btn btn-small btn-demo">🎮 演示账号登录</button>
+            <p class="auth-switch">还没有账号？<a id="btn-to-register" href="javascript:void(0)">立即注册 →</a></p>
+        </div>
+    </div>
+
+    <!-- 注册弹窗 -->
+    <div id="register-overlay" class="overlay hidden">
+        <div class="auth-box">
+            <h2>📝 注册</h2>
+            <form id="register-form">
+                <div class="form-group">
+                    <label>用户名</label>
+                    <input type="text" id="register-username" placeholder="至少2个字符" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <input type="password" id="register-password" placeholder="至少3个字符" required autocomplete="new-password">
+                </div>
+                <div class="form-group">
+                    <label>确认密码</label>
+                    <input type="password" id="register-password2" placeholder="再次输入密码" required autocomplete="new-password">
+                </div>
+                <div class="auth-error" id="register-error"></div>
+                <button type="submit" class="btn btn-primary auth-btn">✨ 注册</button>
+            </form>
+            <p class="auth-switch">已有账号？<a id="btn-to-login" href="javascript:void(0)">返回登录 →</a></p>
+        </div>
+    </div>
+
+    <!-- AI 悬浮球 -->
+    <button id="ai-fab" class="ai-fab" title="和小猪聊天记账～">🐷</button>
+
+    <!-- AI 聊天弹窗 -->
+    <div id="ai-overlay" class="overlay hidden">
+        <div class="ai-panel">
+            <div class="ai-panel-header">
                 <div class="ai-header">
                     <span class="ai-avatar">🐷</span>
                     <div>
@@ -147,29 +204,40 @@
                         <p class="ai-subtitle">跟我说说你花了什么钱，我帮你记账、分析、省钱！</p>
                     </div>
                 </div>
-                <div class="ai-messages" id="ai-messages">
-                    <div class="ai-msg ai-msg-bot">
-                        <span class="ai-msg-avatar">🐷</span>
-                        <div class="ai-msg-bubble">
-                            嗨！我是省钱小猪～你可以直接告诉我你今天花了什么钱，比如：<br>
-                            💬 "午饭吃了碗面花了25块"<br>
-                            💬 "帮我分析一下这个月哪里花太多了"<br>
-                            我会自动帮你记账，还会给你省钱建议哦！💰
-                        </div>
+                <button id="btn-close-ai" class="btn-close-panel">✕</button>
+            </div>
+            <div class="ai-messages" id="ai-messages">
+                <div class="ai-msg ai-msg-bot">
+                    <span class="ai-msg-avatar">🐷</span>
+                    <div class="ai-msg-bubble">
+                        嗨！我是省钱小猪～你可以直接告诉我你今天花了什么钱，比如：<br>
+                        💬 "午饭吃了碗面花了25块"<br>
+                        💬 "帮我分析一下这个月哪里花太多了"<br>
+                        我会自动帮你记账，还会给你省钱建议哦！💰
                     </div>
                 </div>
-                <div class="ai-quick-actions">
-                    <button class="btn btn-small ai-quick-btn" data-text="帮我分析本月的消费情况">📊 分析本月消费</button>
-                    <button class="btn btn-small ai-quick-btn" data-text="我哪些地方超预算了？">⚠️ 检查预算</button>
-                    <button class="btn btn-small ai-quick-btn" data-text="给我一些省钱建议">💡 省钱建议</button>
-                </div>
-                <div class="ai-input-row">
-                    <input type="text" id="ai-input" placeholder="告诉我你花了什么钱，比如：今天打车花了30块..." autocomplete="off">
-                    <button class="btn btn-primary" id="btn-ai-send">发送 💬</button>
-                </div>
             </div>
-        </section>
-    </main>
+            <div class="ai-quick-actions">
+                <button class="btn btn-small ai-quick-btn" data-text="帮我分析本月的消费情况">📊 分析本月消费</button>
+                <button class="btn btn-small ai-quick-btn" data-text="我哪些地方超预算了？">⚠️ 检查预算</button>
+                <button class="btn btn-small ai-quick-btn" data-text="给我一些省钱建议">💡 省钱建议</button>
+            </div>
+            <div class="ai-input-row">
+                <input type="text" id="ai-input" placeholder="告诉我你花了什么钱，比如：今天打车花了30块..." autocomplete="off">
+                <button class="btn btn-primary" id="btn-ai-send">发送 💬</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 未登录提示弹窗 -->
+    <div id="login-prompt-overlay" class="overlay hidden">
+        <div class="auth-box login-prompt-box">
+            <span class="login-prompt-icon">🔒</span>
+            <h3>请先登录</h3>
+            <p>登录后即可使用省钱小管家的所有功能～</p>
+            <button class="btn btn-primary" id="btn-login-prompt">🔑 去登录</button>
+        </div>
+    </div>
 
     <!-- 超限威胁弹窗 -->
     <div id="threat-overlay" class="threat-overlay hidden">

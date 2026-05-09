@@ -1,14 +1,15 @@
 # 🐷 省钱小管家 — SmartAccountingTool
 
-一个可爱风格的智能记账工具，帮你养成省钱好习惯。支持自然语言记账、AI 智能分析、预算超限恐吓提醒。
+一个可爱风格的多用户智能记账工具，帮你养成省钱好习惯。支持自然语言记账、AI 智能分析、预算超限恐吓提醒。
 
 ## ✨ 功能
 
+- **🔐 用户系统** — 注册/登录/退出，Token 认证，多用户数据隔离，自带演示账号
 - **📝 智能记账** — 手动记录或 AI 对话自然语言记账（"午饭花了25块" 直接入账）
-- **🤖 AI 助手** — 聊天式交互，自动解析消费、分析支出、给出省钱建议
-- **📊 多维报表** — 分类饼图、月/周支出对比柱状图
-- **🎯 预算管控** — 按分类设置 月/周 预算，进度条实时显示
-- **💀 超限威胁** — 超预算时全屏弹窗，按超出金额分级恐吓（轻度→极度）
+- **🤖 AI 助手** — 悬浮球唤起聊天面板，自动解析消费、分析支出、给出省钱建议
+- **📊 多维报表** — 分类饼图、月/周支出对比柱状图、月份对比
+- **🎯 预算管控** — 按分类设置 月/周 预算，实时进度条（绿色 → 黄色 → 红色）
+- **💀 超限威胁** — 超预算时全屏弹窗，按超出金额分级恐吓（轻度 → 中度 → 重度 → 极度）
 - **🎨 可爱 UI** — 粉色系配色、圆角卡片、弹跳动画、全中文界面
 
 ## 🛠 技术栈
@@ -17,8 +18,10 @@
 |---|------|
 | 前端 | HTML5 + CSS3 + Vanilla JS + Chart.js |
 | 后端 | Java 17 + Spring Boot 3.4 + JPA |
+| 安全 | Spring Security Crypto (BCrypt) |
 | 数据库 | MySQL 8.0 |
 | AI | DeepSeek API（OpenAI 兼容格式） |
+| 测试 | JUnit + H2 内存数据库 |
 | 构建 | Maven |
 
 ## 📋 环境要求
@@ -44,8 +47,8 @@ CREATE DATABASE smart_accounting DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_u
 spring:
   datasource:
     url: jdbc:mysql://localhost:3306/smart_accounting?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&characterEncoding=utf-8
-    username: root        # 改为你的 MySQL 用户名
-    password: your-password  # 改为你的 MySQL 密码
+    username: root             # 改为你的 MySQL 用户名
+    password: your-password    # 改为你的 MySQL 密码
 ```
 
 ### 3. 配置 AI 助手（可选）
@@ -93,9 +96,25 @@ mvn spring-boot:run
 
 访问 `http://localhost:8080`
 
-首次启动 JPA 会自动建表，并预置 8 个支出分类（餐饮、交通、购物、娱乐、住房、医疗、教育、其他）。
+首次启动 JPA 会自动建表，并预置 8 个支出分类（餐饮、交通、购物、娱乐、住房、医疗、教育、其他）和一个演示账号。
+
+### 6. 登录
+
+系统启动后会自动创建一个演示账号：
+
+| 用户名 | 密码 |
+|--------|------|
+| `demo` | `demo` |
+
+也可以点击「注册」创建自己的账号，每个用户的数据完全隔离。
 
 ## 📖 使用指南
+
+### 认证
+
+- 点击右上角「🔑 登录」进行登录或注册
+- 未登录时，操作任何功能都会自动弹出登录提示
+- 登录后右上角显示当前用户名，点击退出可注销
 
 ### 记账页
 
@@ -113,12 +132,12 @@ mvn spring-boot:run
 ### 预算页
 
 - 为每个分类设置月度或每周预算上限
-- 彩色进度条：绿色（安全）→ 黄色（80%+）→ 红色（超支）
-- 超预算后，记账时会触发威胁弹窗
+- 彩色进度条实时显示支出占比：绿色（安全）→ 黄色（80%+）→ 红色（超支）
+- 超预算后，记账时会触发威胁弹窗（按超支金额分四个等级恐吓）
 
-### AI 助手页
+### AI 助手
 
-直接用自然语言和 AI 对话：
+点击右下角 🐷 悬浮球打开 AI 聊天面板，直接用自然语言对话：
 
 | 你说 | AI 做什么 |
 |------|----------|
@@ -126,9 +145,11 @@ mvn spring-boot:run
 | "帮我分析本月消费" | 读取真实数据，指出超支项，给省钱建议 |
 | "哪些地方超预算了" | 对比预算，批评乱花钱的习惯 |
 
+也支持快捷按钮一键唤起常用指令。
+
 ## ⚙️ AI 配置说明
 
-AI 功能使用 **DeepSeek API**，相关配置集中在两个文件：
+AI 功能使用 **DeepSeek API**，相关配置：
 
 | 文件 | 作用 |
 |------|------|
@@ -147,10 +168,10 @@ ai:
 
 **切换到其他 AI 服务：**
 
-如果你的服务兼容 OpenAI 的 `/v1/chat/completions` 格式（如 OpenAI、通义千问、Moonshot 等），只需修改 `AiService.java` 中的 API 地址即可：
+如果你的服务兼容 OpenAI 的 `/v1/chat/completions` 格式（如 OpenAI、通义千问、Moonshot 等），只需修改 `AiService.java` 中的 API 地址：
 
 ```java
-// 第 ~70 行，将 DeepSeek 地址改为你的服务地址
+// DeepSeek 地址
 .uri(URI.create("https://api.deepseek.com/v1/chat/completions"))
 ```
 
@@ -160,26 +181,34 @@ ai:
 SmartAccountingTool/
 ├── pom.xml
 ├── README.md
-└── src/main/
-    ├── java/com/accounting/
+└── src/
+    ├── main/java/com/accounting/
     │   ├── SmartAccountingApplication.java
-    │   ├── entity/            # JPA 实体
-    │   │   ├── Category.java
-    │   │   ├── Expense.java
-    │   │   └── Budget.java
-    │   ├── repository/        # 数据访问层
-    │   ├── service/           # 业务逻辑
-    │   │   ├── AiService.java      # AI 对话 + DeepSeek API
-    │   │   ├── ReportService.java  # 报表生成
+    │   ├── config/             # 配置（拦截器、异常处理、Web MVC）
+    │   │   ├── LoginInterceptor.java       # 登录拦截器
+    │   │   ├── WebConfig.java              # 注册拦截器
+    │   │   └── GlobalExceptionHandler.java # 全局异常处理
+    │   ├── entity/             # JPA 实体
+    │   │   ├── User.java       # 用户
+    │   │   ├── Category.java   # 支出分类
+    │   │   ├── Expense.java    # 支出记录
+    │   │   └── Budget.java     # 预算
+    │   ├── repository/         # 数据访问层
+    │   ├── service/            # 业务逻辑
+    │   │   ├── AuthService.java      # 认证 + 演示账号初始化
+    │   │   ├── AiService.java        # AI 对话 + DeepSeek API
+    │   │   ├── ReportService.java    # 报表生成 + 预算检查
     │   │   └── ...
-    │   └── controller/        # REST API
-    └── resources/
-        ├── application.yml    # 配置文件
-        ├── schema.sql         # 数据库建表参考
-        └── static/            # 前端静态资源
-            ├── index.html
-            ├── css/style.css
-            └── js/app.js
+    │   └── controller/         # REST API
+    │       ├── AuthController.java   # 注册/登录/退出
+    │       └── ...
+    ├── main/resources/
+    │   ├── application.yml     # 配置文件
+    │   └── static/             # 前端静态资源
+    │       ├── index.html
+    │       ├── css/style.css
+    │       └── js/app.js
+    └── test/                   # 测试代码
 ```
 
 ## 🐛 常见问题
@@ -195,3 +224,6 @@ A: 网络无法访问 `api.deepseek.com`，可能需要配置代理。
 
 **Q: 页面打开是空白**
 A: 确保通过 `http://localhost:8080` 访问（Spring Boot 托管静态资源），不要直接打开 `index.html` 文件。
+
+**Q: 未登录点击功能没反应**
+A: 系统要求先登录才能使用。点击右上角「登录」，使用演示账号 `demo` / `demo` 快速体验。

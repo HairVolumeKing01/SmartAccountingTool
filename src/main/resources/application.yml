@@ -17,5 +17,5 @@ server:
   port: 8080
 
 ai:
-  api-key: ${DEEPSEEK_API_KEY:your-deepseek-api-key}
+  api-key: ${DEEPSEEK_API_KEY:sk-27530cc2c756444cab39cc56752c9ed9}
   model: deepseek-chat

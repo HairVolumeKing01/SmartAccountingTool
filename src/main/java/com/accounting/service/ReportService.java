@@ -22,8 +22,8 @@ public class ReportService {
         this.budgetService = budgetService;
     }
 
-    public Map<String, Object> categorySummary(LocalDate start, LocalDate end) {
-        List<Object[]> rows = expenseRepository.sumGroupByCategory(start, end);
+    public Map<String, Object> categorySummary(Long userId, LocalDate start, LocalDate end) {
+        List<Object[]> rows = expenseRepository.sumGroupByCategory(userId, start, end);
         List<Map<String, Object>> items = new ArrayList<>();
         BigDecimal total = BigDecimal.ZERO;
         for (Object[] row : rows) {
@@ -45,14 +45,14 @@ public class ReportService {
         return result;
     }
 
-    public Map<String, Object> monthlyReport(int year, int month) {
+    public Map<String, Object> monthlyReport(Long userId, int year, int month) {
         LocalDate start = LocalDate.of(year, month, 1);
         LocalDate end = start.plusMonths(1).minusDays(1);
         if (end.isAfter(LocalDate.now())) end = LocalDate.now();
-        return categorySummary(start, end);
+        return categorySummary(userId, start, end);
     }
 
-    public List<Map<String, Object>> weeklyReport(int year, int month) {
+    public List<Map<String, Object>> weeklyReport(Long userId, int year, int month) {
         LocalDate firstDay = LocalDate.of(year, month, 1);
         LocalDate lastDay = firstDay.plusMonths(1).minusDays(1);
         if (lastDay.isAfter(LocalDate.now())) lastDay = LocalDate.now();
@@ -71,7 +71,7 @@ public class ReportService {
             List<LocalDate> days = entry.getValue();
             LocalDate ws = days.get(0);
             LocalDate we = days.get(days.size() - 1);
-            Map<String, Object> summary = categorySummary(ws, we);
+            Map<String, Object> summary = categorySummary(userId, ws, we);
             summary.put("week", entry.getKey());
             summary.put("startDate", ws.toString());
             summary.put("endDate", we.toString());
@@ -80,7 +80,7 @@ public class ReportService {
         return weeks;
     }
 
-    public Map<String, Object> comparison(String periodType, String period1, String period2) {
+    public Map<String, Object> comparison(Long userId, String periodType, String period1, String period2) {
         String[] p1 = period1.split("-");
         String[] p2 = period2.split("-");
 
@@ -90,17 +90,17 @@ public class ReportService {
         if ("MONTHLY".equals(periodType)) {
             int y1 = Integer.parseInt(p1[0]), m1 = Integer.parseInt(p1[1]);
             int y2 = Integer.parseInt(p2[0]), m2 = Integer.parseInt(p2[1]);
-            result.put("period1", monthlyReport(y1, m1));
-            result.put("period2", monthlyReport(y2, m2));
+            result.put("period1", monthlyReport(userId, y1, m1));
+            result.put("period2", monthlyReport(userId, y2, m2));
             result.put("period1Label", y1 + "年" + m1 + "月");
             result.put("period2Label", y2 + "年" + m2 + "月");
         }
         return result;
     }
 
-    public List<Map<String, Object>> budgetCheck() {
+    public List<Map<String, Object>> budgetCheck(Long userId) {
         List<Map<String, Object>> alerts = new ArrayList<>();
-        List<Budget> budgets = budgetService.findAll();
+        List<Budget> budgets = budgetService.findAll(userId);
         LocalDate now = LocalDate.now();
 
         for (Budget budget : budgets) {
@@ -117,7 +117,7 @@ public class ReportService {
             }
 
             BigDecimal spent = expenseRepository.sumAmountByCategoryAndDateRange(
-                    budget.getCategory().getId(), start, end);
+                    userId, budget.getCategory().getId(), start, end);
 
             if (spent.compareTo(budget.getAmount()) > 0) {
                 Map<String, Object> alert = new LinkedHashMap<>();

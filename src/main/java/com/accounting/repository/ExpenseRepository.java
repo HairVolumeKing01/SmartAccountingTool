@@ -10,13 +10,13 @@ import java.util.List;
 
 public interface ExpenseRepository extends JpaRepository<Expense, Long> {
 
-    List<Expense> findByExpenseDateBetweenOrderByExpenseDateDesc(LocalDate start, LocalDate end);
+    List<Expense> findByUserIdAndExpenseDateBetweenOrderByExpenseDateDesc(Long userId, LocalDate start, LocalDate end);
 
-    List<Expense> findByCategoryIdAndExpenseDateBetween(Long categoryId, LocalDate start, LocalDate end);
+    List<Expense> findByUserIdAndCategoryIdAndExpenseDateBetween(Long userId, Long categoryId, LocalDate start, LocalDate end);
 
-    @Query("SELECT COALESCE(SUM(e.amount), 0) FROM Expense e WHERE e.category.id = :categoryId AND e.expenseDate BETWEEN :start AND :end")
-    BigDecimal sumAmountByCategoryAndDateRange(@Param("categoryId") Long categoryId, @Param("start") LocalDate start, @Param("end") LocalDate end);
+    @Query("SELECT COALESCE(SUM(e.amount), 0) FROM Expense e WHERE e.userId = :userId AND e.category.id = :categoryId AND e.expenseDate BETWEEN :start AND :end")
+    BigDecimal sumAmountByCategoryAndDateRange(@Param("userId") Long userId, @Param("categoryId") Long categoryId, @Param("start") LocalDate start, @Param("end") LocalDate end);
 
-    @Query("SELECT e.category.id, COALESCE(SUM(e.amount), 0) FROM Expense e WHERE e.expenseDate BETWEEN :start AND :end GROUP BY e.category.id")
-    List<Object[]> sumGroupByCategory(@Param("start") LocalDate start, @Param("end") LocalDate end);
+    @Query("SELECT e.category.id, COALESCE(SUM(e.amount), 0) FROM Expense e WHERE e.userId = :userId AND e.expenseDate BETWEEN :start AND :end GROUP BY e.category.id")
+    List<Object[]> sumGroupByCategory(@Param("userId") Long userId, @Param("start") LocalDate start, @Param("end") LocalDate end);
 }

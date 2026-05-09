@@ -1,6 +1,7 @@
 package com.accounting.controller;
 
 import com.accounting.service.AiService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
@@ -14,11 +15,12 @@ public class AiController {
     }
 
     @PostMapping("/chat")
-    public Map<String, Object> chat(@RequestBody Map<String, String> body) {
+    public Map<String, Object> chat(HttpServletRequest request, @RequestBody Map<String, String> body) {
         String message = body.getOrDefault("message", "");
         if (message.isBlank()) {
             return Map.of("reply", "请输入内容哦～", "actions", java.util.List.of());
         }
-        return aiService.chat(message.trim());
+        Long userId = (Long) request.getAttribute("userId");
+        return aiService.chat(userId, message.trim());
     }
 }

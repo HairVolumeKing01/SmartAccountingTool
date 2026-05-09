@@ -1,28 +1,61 @@
+// ===== 认证状态 =====
+let authToken = localStorage.getItem('token') || '';
+let authUsername = localStorage.getItem('username') || '';
+
+function isLoggedIn() { return !!authToken; }
+
+function saveAuth(token, username) {
+    authToken = token;
+    authUsername = username;
+    localStorage.setItem('token', token);
+    localStorage.setItem('username', username);
+}
+
+function clearAuth() {
+    authToken = '';
+    authUsername = '';
+    localStorage.removeItem('token');
+    localStorage.removeItem('username');
+}
+
+// ===== API 封装（带认证头）=====
 const API = {
     async get(url) {
-        const res = await fetch(url);
+        const headers = {};
+        if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
+        const res = await fetch(url, { headers });
+        if (res.status === 401) { showLoginPrompt(); throw new Error('请先登录'); }
         if (!res.ok) throw new Error('请求失败');
         return res.json();
     },
     async post(url, data) {
+        const headers = { 'Content-Type': 'application/json' };
+        if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
         const res = await fetch(url, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers,
             body: JSON.stringify(data)
         });
+        if (res.status === 401) { showLoginPrompt(); throw new Error('请先登录'); }
         if (!res.ok) throw new Error('提交失败');
         return res.json();
     },
     async del(url) {
-        const res = await fetch(url, { method: 'DELETE' });
+        const headers = {};
+        if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
+        const res = await fetch(url, { method: 'DELETE', headers });
+        if (res.status === 401) { showLoginPrompt(); throw new Error('请先登录'); }
         if (!res.ok) throw new Error('删除失败');
     },
     async put(url, data) {
+        const headers = { 'Content-Type': 'application/json' };
+        if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
         const res = await fetch(url, {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
+            headers,
             body: JSON.stringify(data)
         });
+        if (res.status === 401) { showLoginPrompt(); throw new Error('请先登录'); }
         if (!res.ok) throw new Error('更新失败');
         return res.json();
     }
@@ -90,12 +123,22 @@ let editingExpenseId = null;
 
 // ===== 初始化 =====
 document.addEventListener('DOMContentLoaded', () => {
+    initAuthUI();
     initTabs();
     initDateDefaults();
-    loadCategories();
-    loadExpenses();
-    loadBudgets();
-    checkBudgetAlerts();
+    initAuthForms();
+    initAiFab();
+    initAiChatEvents();
+    initLoginPrompt();
+    initAppEvents();
+    updateReportDateInputs();
+
+    if (isLoggedIn()) {
+        onLoggedIn();
+    }
+});
+
+function initAppEvents() {
     document.getElementById('expense-form').addEventListener('submit', handleExpenseSubmit);
     document.getElementById('btn-expense-cancel').addEventListener('click', cancelEdit);
     document.getElementById('budget-form').addEventListener('submit', handleSaveBudget);
@@ -103,21 +146,175 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btn-report').addEventListener('click', generateReport);
     document.getElementById('report-type').addEventListener('change', updateReportDateInputs);
     document.getElementById('btn-close-threat').addEventListener('click', closeThreat);
-    document.getElementById('btn-ai-send').addEventListener('click', sendAiMessage);
-    document.getElementById('ai-input').addEventListener('keydown', e => { if (e.key === 'Enter') sendAiMessage(); });
-    document.querySelectorAll('.ai-quick-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.getElementById('ai-input').value = btn.dataset.text;
-            sendAiMessage();
-        });
+}
+
+function onLoggedIn() {
+    loadCategories();
+    loadExpenses();
+    loadBudgets();
+    checkBudgetAlerts();
+}
+
+// ===== 认证 UI =====
+function initAuthUI() {
+    updateAuthUI();
+}
+
+function updateAuthUI() {
+    const btnLogin = document.getElementById('btn-login');
+    const userInfo = document.getElementById('user-info');
+    const usernameDisplay = document.getElementById('username-display');
+
+    if (isLoggedIn()) {
+        btnLogin.classList.add('hidden');
+        userInfo.classList.remove('hidden');
+        usernameDisplay.textContent = authUsername;
+    } else {
+        btnLogin.classList.remove('hidden');
+        userInfo.classList.add('hidden');
+    }
+}
+
+function initAuthForms() {
+    // 登录入口按钮
+    document.getElementById('btn-login').addEventListener('click', showLogin);
+
+    // 登录表单
+    document.getElementById('login-form').addEventListener('submit', handleLogin);
+    document.getElementById('btn-demo-login').addEventListener('click', handleDemoLogin);
+    document.getElementById('btn-to-register').addEventListener('click', () => {
+        hideOverlay('login-overlay');
+        showOverlay('register-overlay');
     });
-    updateReportDateInputs();
-});
+
+    // 注册表单
+    document.getElementById('register-form').addEventListener('submit', handleRegister);
+    document.getElementById('btn-to-login').addEventListener('click', () => {
+        hideOverlay('register-overlay');
+        showOverlay('login-overlay');
+    });
+
+    // 退出
+    document.getElementById('btn-logout').addEventListener('click', handleLogout);
+}
+
+function showOverlay(id) {
+    document.getElementById(id).classList.remove('hidden');
+}
+
+function hideOverlay(id) {
+    document.getElementById(id).classList.add('hidden');
+}
+
+function showLogin() {
+    document.getElementById('login-error').textContent = '';
+    document.getElementById('login-form').reset();
+    showOverlay('login-overlay');
+    document.getElementById('login-username').focus();
+}
+
+async function handleLogin(e) {
+    e.preventDefault();
+    const username = document.getElementById('login-username').value.trim();
+    const password = document.getElementById('login-password').value;
+    const errorEl = document.getElementById('login-error');
+    errorEl.textContent = '';
+
+    try {
+        const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (!res.ok) { errorEl.textContent = data.error || '登录失败'; return; }
+        saveAuth(data.token, data.username);
+        hideOverlay('login-overlay');
+        updateAuthUI();
+        onLoggedIn();
+    } catch (err) {
+        errorEl.textContent = '网络错误，请稍后重试';
+    }
+}
+
+function handleDemoLogin() {
+    document.getElementById('login-username').value = 'demo';
+    document.getElementById('login-password').value = 'demo';
+    document.getElementById('login-form').dispatchEvent(new Event('submit'));
+}
+
+async function handleRegister(e) {
+    e.preventDefault();
+    const username = document.getElementById('register-username').value.trim();
+    const password = document.getElementById('register-password').value;
+    const password2 = document.getElementById('register-password2').value;
+    const errorEl = document.getElementById('register-error');
+    errorEl.textContent = '';
+
+    if (password !== password2) { errorEl.textContent = '两次密码不一致'; return; }
+
+    try {
+        const res = await fetch('/api/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (!res.ok) { errorEl.textContent = data.error || '注册失败'; return; }
+        saveAuth(data.token, data.username);
+        hideOverlay('register-overlay');
+        updateAuthUI();
+        onLoggedIn();
+    } catch (err) {
+        errorEl.textContent = '网络错误，请稍后重试';
+    }
+}
+
+async function handleLogout() {
+    try {
+        await fetch('/api/auth/logout', {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + authToken }
+        });
+    } catch (e) {}
+    clearAuth();
+    updateAuthUI();
+}
+
+// ===== 未登录提示 =====
+function initLoginPrompt() {
+    document.getElementById('btn-login-prompt').addEventListener('click', () => {
+        hideOverlay('login-prompt-overlay');
+        showLogin();
+    });
+}
+
+function showLoginPrompt() {
+    showOverlay('login-prompt-overlay');
+}
+
+// ===== 未登录拦截：点击任何交互区域弹提示 =====
+document.addEventListener('click', function(e) {
+    if (isLoggedIn()) return;
+    // 忽略登录/注册弹窗内的点击
+    if (e.target.closest('#login-overlay') || e.target.closest('#register-overlay')
+        || e.target.closest('#login-prompt-overlay') || e.target.closest('#ai-overlay')) return;
+    // 忽略登录入口按钮
+    if (e.target.closest('#btn-login')) return;
+
+    const interactive = e.target.closest('button, input, select, form, .tab, .expense-item, .ai-quick-btn, a, .budget-item');
+    if (interactive) {
+        e.preventDefault();
+        e.stopPropagation();
+        showLoginPrompt();
+    }
+}, true);
 
 // ===== Tab 切换 =====
 function initTabs() {
     document.querySelectorAll('.tab').forEach(tab => {
         tab.addEventListener('click', () => {
+            if (!isLoggedIn()) { showLoginPrompt(); return; }
             document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
             document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
             tab.classList.add('active');
@@ -140,9 +337,9 @@ const COLOR_POOL = ['#FF9AA2', '#FFB7B2', '#FFDAC1', '#B5EAD7', '#C7CEEA', '#E2F
 
 // ===== 分类加载 =====
 async function loadCategories() {
+    if (!isLoggedIn()) return;
     categories = await API.get('/api/categories');
 
-    // 填充 expense 和 budget 的 datalist（可选值带名字）
     ['expense-category-list', 'budget-category-list'].forEach(listId => {
         const list = document.getElementById(listId);
         if (!list) return;
@@ -155,7 +352,6 @@ async function loadCategories() {
         });
     });
 
-    // 筛选下拉框保持 select
     const filterSel = document.getElementById('filter-category');
     if (filterSel) {
         filterSel.querySelectorAll('option:not([value=""])').forEach(o => o.remove());
@@ -168,7 +364,6 @@ async function loadCategories() {
     }
 }
 
-// ===== 分类解析：已有返回id，新名称自动创建 =====
 async function resolveOrCreateCategory(name) {
     const trimmed = name.trim();
     const existing = categories.find(c => c.name === trimmed);
@@ -183,6 +378,7 @@ async function resolveOrCreateCategory(name) {
 
 // ===== 支出管理 =====
 async function loadExpenses() {
+    if (!isLoggedIn()) return;
     const start = document.getElementById('filter-start').value;
     const end = document.getElementById('filter-end').value;
     const categoryId = document.getElementById('filter-category').value || '';
@@ -239,6 +435,7 @@ function cancelEdit() {
 
 async function handleExpenseSubmit(e) {
     e.preventDefault();
+    if (!isLoggedIn()) { showLoginPrompt(); return; }
     const categoryName = document.getElementById('expense-category').value.trim();
     if (!categoryName) return;
     const categoryId = await resolveOrCreateCategory(categoryName);
@@ -267,6 +464,7 @@ async function deleteExpense(id) {
 
 // ===== 预算管理 =====
 async function loadBudgets() {
+    if (!isLoggedIn()) return;
     const budgets = await API.get('/api/budgets');
     const now = new Date();
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
@@ -317,13 +515,16 @@ async function loadBudgets() {
 }
 
 async function fetchSpent(categoryId, start, end) {
-    const res = await fetch('/api/expenses?categoryId=' + categoryId + '&start=' + start + '&end=' + end);
+    const res = await fetch('/api/expenses?categoryId=' + categoryId + '&start=' + start + '&end=' + end, {
+        headers: { 'Authorization': 'Bearer ' + authToken }
+    });
     const expenses = await res.json();
     return expenses.reduce((sum, e) => sum + Number(e.amount), 0);
 }
 
 async function handleSaveBudget(e) {
     e.preventDefault();
+    if (!isLoggedIn()) { showLoginPrompt(); return; }
     const categoryName = document.getElementById('budget-category').value.trim();
     if (!categoryName) return;
     const categoryId = await resolveOrCreateCategory(categoryName);
@@ -366,6 +567,7 @@ function updateReportDateInputs() {
 }
 
 async function generateReport() {
+    if (!isLoggedIn()) { showLoginPrompt(); return; }
     const type = document.getElementById('report-type').value;
     let data;
 
@@ -392,11 +594,9 @@ function showComparisonReport(data) {
     document.getElementById('report-summary-card').style.display = '';
 
     if (data.period2) {
-        // 对比模式
         renderComparisonChart(data);
         renderSummary(data.period2.items, data.period2.total, data.period2Label);
     } else {
-        // 单月模式
         renderPieChart(data.period1.items);
         renderBarChartForSingle(data.period1.items);
         renderSummary(data.period1.items, data.period1.total, data.period1Label);
@@ -564,6 +764,7 @@ function renderSummary(items, total, label) {
 
 // ===== 预算超限检查 & 威胁弹窗 =====
 async function checkBudgetAlerts() {
+    if (!isLoggedIn()) return;
     const alerts = await API.get('/api/reports/budget-check');
     if (alerts.length > 0) {
         showThreat(alerts);
@@ -577,7 +778,6 @@ function showThreat(alerts) {
     const detailsEl = document.getElementById('threat-details');
     const box = overlay.querySelector('.threat-box');
 
-    // 取最大超出金额确定威胁等级
     const maxOver = Math.max(...alerts.map(a => Number(a.overAmount)));
     const level = THREAT_LEVELS.find(l => maxOver <= l.maxOver) || THREAT_LEVELS[THREAT_LEVELS.length - 1];
     const threat = level.threats[Math.floor(Math.random() * level.threats.length)];
@@ -585,7 +785,6 @@ function showThreat(alerts) {
     titleEl.textContent = level.label;
     msgEl.textContent = threat;
 
-    // 根据等级调整视觉强度
     let intensity;
     if (maxOver <= 200) intensity = 'low';
     else if (maxOver <= 500) intensity = 'mid';
@@ -610,8 +809,37 @@ function closeThreat() {
     document.getElementById('threat-overlay').classList.add('hidden');
 }
 
-// ===== AI 助手 =====
+// ===== AI 悬浮球 & 聊天面板 =====
+function initAiFab() {
+    document.getElementById('ai-fab').addEventListener('click', () => {
+        if (!isLoggedIn()) { showLoginPrompt(); return; }
+        showOverlay('ai-overlay');
+        document.getElementById('ai-input').focus();
+    });
+}
+
+function initAiChatEvents() {
+    document.getElementById('btn-close-ai').addEventListener('click', () => {
+        hideOverlay('ai-overlay');
+    });
+    document.getElementById('btn-ai-send').addEventListener('click', sendAiMessage);
+    document.getElementById('ai-input').addEventListener('keydown', e => { if (e.key === 'Enter') sendAiMessage(); });
+    document.querySelectorAll('.ai-quick-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (!isLoggedIn()) { showLoginPrompt(); return; }
+            document.getElementById('ai-input').value = btn.dataset.text;
+            sendAiMessage();
+        });
+    });
+
+    // 点击 AI 弹窗背景关闭
+    document.getElementById('ai-overlay').addEventListener('click', function(e) {
+        if (e.target === this) hideOverlay('ai-overlay');
+    });
+}
+
 async function sendAiMessage() {
+    if (!isLoggedIn()) { showLoginPrompt(); return; }
     const input = document.getElementById('ai-input');
     const message = input.value.trim();
     if (!message) return;

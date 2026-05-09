@@ -44,7 +44,7 @@ public class AiService {
         this.budgetService = budgetService;
     }
 
-    public Map<String, Object> chat(String userMessage) {
+    public Map<String, Object> chat(Long userId, String userMessage) {
         boolean[] expenseCreated = {false};
         try {
             List<Map<String, Object>> messages = new ArrayList<>();
@@ -52,7 +52,7 @@ public class AiService {
             // 系统提示
             Map<String, Object> sysMsg = new LinkedHashMap<>();
             sysMsg.put("role", "system");
-            sysMsg.put("content", buildSystemPrompt());
+            sysMsg.put("content", buildSystemPrompt(userId));
             messages.add(sysMsg);
 
             // 用户消息
@@ -120,7 +120,7 @@ public class AiService {
                         Map<String, Object> args = mapper.readValue(
                                 (String) func.get("arguments"), new TypeReference<>() {});
 
-                        String result = executeTool(funcName, args);
+                        String result = executeTool(userId, funcName, args);
                         if ("create_expense".equals(funcName)) expenseCreated[0] = true;
 
                         Map<String, Object> toolMsg = new LinkedHashMap<>();
@@ -148,7 +148,7 @@ public class AiService {
         return error;
     }
 
-    private String buildSystemPrompt() {
+    private String buildSystemPrompt(Long userId) {
         StringBuilder sb = new StringBuilder();
         sb.append("你是「省钱小猪」🐷，一个可爱又毒舌的AI记账助手。你的核心任务是帮用户自动记账并给出省钱建议。\n\n");
 
@@ -163,16 +163,16 @@ public class AiService {
         sb.append("\n");
 
         LocalDate monthStart = now.withDayOfMonth(1);
-        List<Object[]> monthSummary = expenseService.sumGroupByCategory(monthStart, now);
+        List<Object[]> monthSummary = expenseService.sumGroupByCategory(userId, monthStart, now);
         BigDecimal monthTotal = BigDecimal.ZERO;
         for (Object[] row : monthSummary) monthTotal = monthTotal.add((BigDecimal) row[1]);
         sb.append("本月至今总支出：¥").append(monthTotal).append("\n");
 
-        List<Budget> budgets = budgetService.findAll();
+        List<Budget> budgets = budgetService.findAll(userId);
         if (!budgets.isEmpty()) {
             sb.append("用户设定的预算：\n");
             for (Budget b : budgets) {
-                BigDecimal spent = expenseService.sumByCategoryAndRange(b.getCategory().getId(), monthStart, now);
+                BigDecimal spent = expenseService.sumByCategoryAndRange(userId, b.getCategory().getId(), monthStart, now);
                 String pType = "WEEKLY".equals(b.getPeriodType()) ? "周" : "月";
                 sb.append("- ").append(b.getCategory().getName()).append("：预算¥").append(b.getAmount())
                         .append("/").append(pType).append("，本月已花¥").append(spent).append("\n");
@@ -230,7 +230,7 @@ public class AiService {
         return tools;
     }
 
-    private String executeTool(String name, Map<String, Object> input) {
+    private String executeTool(Long userId, String name, Map<String, Object> input) {
         try {
             if ("create_expense".equals(name)) {
                 BigDecimal amount = new BigDecimal(input.get("amount").toString());
@@ -240,7 +240,7 @@ public class AiService {
                 if (input.get("date") != null) date = LocalDate.parse(input.get("date").toString());
 
                 Category category = categoryService.findOrCreate(categoryName);
-                expenseService.create(amount, category.getId(), description, date);
+                expenseService.create(userId, amount, category.getId(), description, date);
 
                 return "支出已创建：¥" + amount + " " + categoryName
                         + (description.isEmpty() ? "" : "（" + description + "）")
@@ -270,10 +270,10 @@ public class AiService {
                         periodLabel = now.getMonthValue() + "月";
                 }
 
-                Map<String, Object> summary = reportService.categorySummary(start, end);
+                Map<String, Object> summary = reportService.categorySummary(userId, start, end);
                 List<Map<String, Object>> budgetStatus = new ArrayList<>();
-                for (Budget b : budgetService.findAll()) {
-                    BigDecimal spent = expenseService.sumByCategoryAndRange(b.getCategory().getId(), start, end);
+                for (Budget b : budgetService.findAll(userId)) {
+                    BigDecimal spent = expenseService.sumByCategoryAndRange(userId, b.getCategory().getId(), start, end);
                     Map<String, Object> bs = new LinkedHashMap<>();
                     bs.put("category", b.getCategory().getName());
                     bs.put("budget", b.getAmount());

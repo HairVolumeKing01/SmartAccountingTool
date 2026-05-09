@@ -19,22 +19,20 @@ public class BudgetService {
         this.categoryService = categoryService;
     }
 
-    public List<Budget> findAll() {
-        return budgetRepository.findAll();
+    public List<Budget> findAll(Long userId) {
+        return budgetRepository.findByUserId(userId);
     }
 
-    public Budget save(Long categoryId, BigDecimal amount, String periodType) {
+    public Budget save(Long userId, Long categoryId, BigDecimal amount, String periodType) {
         Category category = categoryService.findById(categoryId);
         if (category == null) throw new RuntimeException("分类不存在");
 
-        Optional<Budget> existing = budgetRepository.findByCategoryId(categoryId);
-        Budget budget;
-        if (existing.isPresent()) {
-            budget = existing.get();
-        } else {
-            budget = new Budget();
-            budget.setCategory(category);
+        if (budgetRepository.findByUserIdAndCategoryId(userId, categoryId).isPresent()) {
+            throw new RuntimeException("该记录已存在，请勿重复操作");
         }
+        Budget budget = new Budget();
+        budget.setUserId(userId);
+        budget.setCategory(category);
         budget.setAmount(amount);
         budget.setPeriodType(periodType != null ? periodType : "MONTHLY");
         budget.setUpdatedAt(LocalDateTime.now());
@@ -45,7 +43,7 @@ public class BudgetService {
         budgetRepository.deleteById(id);
     }
 
-    public Optional<Budget> findByCategoryId(Long categoryId) {
-        return budgetRepository.findByCategoryId(categoryId);
+    public Optional<Budget> findByUserIdAndCategoryId(Long userId, Long categoryId) {
+        return budgetRepository.findByUserIdAndCategoryId(userId, categoryId);
     }
 }
