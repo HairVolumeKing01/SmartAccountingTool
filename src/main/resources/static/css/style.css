@@ -1012,20 +1012,478 @@ input:focus, select:focus {
     color: var(--text);
 }
 
-/* ===== 响应式 ===== */
-@media (max-width: 640px) {
-    .form-row { flex-direction: column; gap: 8px; }
-    header { flex-direction: column; text-align: center; }
-    .tabs { justify-content: center; }
-    .tab { padding: 8px 16px; font-size: 14px; }
-    .card { padding: 16px; }
-    .threat-box { padding: 28px; }
-    .threat-title { font-size: 22px; }
-    .threat-message { font-size: 15px; }
-    .threat-skull { font-size: 60px !important; }
-    .threat-extreme .threat-message { font-size: 17px; }
-    .chart-container { max-width: 100%; }
-    .ai-fab { bottom: 16px; right: 16px; width: 50px; height: 50px; font-size: 26px; }
-    .ai-panel { width: 100%; height: 100vh; max-height: 100vh; border-radius: 0; }
-    .auth-box { padding: 24px 20px; }
+/* ===== 通用工具类 ===== */
+.hidden { display: none !important; }
+
+/* ===== 响应式：移动端 (≤768px) ===== */
+@media (max-width: 768px) {
+
+    /* ---- 全局尺寸 ---- */
+    body {
+        font-size: 14px;
+    }
+
+    h2 {
+        font-size: 16px;
+        margin-bottom: 12px;
+    }
+
+    h3 {
+        font-size: 15px;
+        margin-bottom: 10px;
+    }
+
+    main {
+        padding: 12px 8px;
+    }
+
+    /* ---- 卡片 ---- */
+    .card {
+        padding: 12px;
+        margin-bottom: 12px;
+        border-radius: 12px;
+    }
+
+    /* ---- 表单控件：高度40-44px，16px字号防iOS缩放 ---- */
+    input, select {
+        padding: 10px 12px;
+        font-size: 16px;
+        border-radius: 10px;
+        min-height: 44px;
+    }
+
+    .form-row {
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    .form-group label {
+        font-size: 13px;
+        margin-bottom: 4px;
+    }
+
+    /* ---- 按钮 ---- */
+    .btn {
+        padding: 10px 20px;
+        font-size: 14px;
+        min-height: 44px;
+        border-radius: 22px;
+    }
+
+    .btn-primary {
+        width: 100%;
+    }
+
+    .btn-small {
+        padding: 8px 14px;
+        font-size: 13px;
+        min-height: 40px;
+        border-radius: 18px;
+    }
+
+    .btn-danger {
+        font-size: 16px;
+        padding: 12px 32px;
+    }
+
+    /* 按钮间距至少12px */
+    form .btn + .btn {
+        margin-left: 0;
+        margin-top: 12px;
+    }
+
+    /* ---- 顶部导航 ---- */
+    header {
+        flex-direction: column;
+        text-align: center;
+        padding: 10px 12px;
+        gap: 8px;
+    }
+
+    .logo-icon {
+        font-size: 28px;
+    }
+
+    .logo h1 {
+        font-size: 18px;
+    }
+
+    .tabs {
+        justify-content: center;
+        gap: 6px;
+        width: 100%;
+    }
+
+    .tab {
+        padding: 8px 14px;
+        font-size: 13px;
+        border-radius: 20px;
+        min-height: 40px;
+        white-space: nowrap;
+    }
+
+    .header-right {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .user-info {
+        padding: 4px 10px;
+        font-size: 13px;
+    }
+
+    #username-display {
+        font-size: 13px;
+    }
+
+    .btn-logout {
+        font-size: 12px;
+        padding: 4px 10px;
+    }
+
+    /* ---- 支出列表：卡片式竖向布局 ---- */
+    .expense-item {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 12px;
+        border-radius: 12px;
+        margin-bottom: 10px;
+        border-left-width: 4px;
+        border-left-style: solid;
+        border-left-color: var(--pink);
+        position: relative;
+        gap: 4px;
+    }
+
+    .expense-item:hover {
+        transform: none;
+    }
+
+    .expense-icon {
+        font-size: 24px;
+        margin-right: 0;
+        position: absolute;
+        top: 10px;
+        left: 14px;
+    }
+
+    .expense-info {
+        padding-left: 36px;
+        margin-bottom: 6px;
+    }
+
+    .expense-info .expense-cat {
+        font-size: 14px;
+    }
+
+    .expense-info .expense-desc {
+        font-size: 12px;
+    }
+
+    .expense-info .expense-date {
+        font-size: 11px;
+    }
+
+    .expense-amount {
+        font-size: 18px;
+        margin-right: 0;
+        text-align: right;
+        padding-right: 44px;
+    }
+
+    .expense-edit,
+    .expense-delete {
+        position: absolute;
+        top: 8px;
+        font-size: 18px;
+        padding: 8px;
+        min-width: 44px;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .expense-edit {
+        right: 50px;
+    }
+
+    .expense-delete {
+        right: 8px;
+    }
+
+    /* ---- 筛选行 ---- */
+    .filter-row {
+        width: 100%;
+        gap: 6px;
+    }
+
+    .filter-row input,
+    .filter-row select {
+        font-size: 14px;
+        padding: 8px 10px;
+        min-height: 40px;
+    }
+
+    .card-header {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    /* ---- 预算列表 ---- */
+    .budget-item {
+        flex-wrap: wrap;
+        padding: 12px;
+        gap: 8px;
+    }
+
+    .budget-item .budget-progress {
+        flex: 1 1 100%;
+        margin: 4px 0;
+        order: 10;
+    }
+
+    .budget-period-tag {
+        font-size: 10px;
+        padding: 2px 8px;
+    }
+
+    .budget-item .expense-edit,
+    .budget-item .budget-delete {
+        position: static;
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .budget-delete {
+        font-size: 16px;
+        padding: 6px 10px;
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    /* ---- 报表 ---- */
+    .report-controls {
+        flex-direction: column;
+        gap: 8px;
+        align-items: stretch;
+    }
+
+    .report-controls select,
+    .report-controls input {
+        width: 100%;
+        font-size: 14px;
+    }
+
+    .report-controls #report-date-inputs {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+
+    .chart-container {
+        max-width: 100%;
+        margin: 16px 0;
+    }
+
+    .report-total {
+        font-size: 18px;
+        padding: 12px;
+    }
+
+    .category-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        padding: 10px 12px;
+    }
+
+    .category-row .cat-amount {
+        font-size: 15px;
+        align-self: flex-end;
+    }
+
+    /* ---- 弹窗：90vw宽 ---- */
+    .auth-box {
+        width: 90vw;
+        max-width: 90vw;
+        padding: 24px 16px;
+        border-radius: 16px;
+    }
+
+    .auth-box h2 {
+        font-size: 20px;
+        margin-bottom: 16px;
+    }
+
+    .auth-btn {
+        padding: 12px;
+        font-size: 16px;
+        min-height: 44px;
+    }
+
+    .auth-switch {
+        font-size: 13px;
+        margin-top: 12px;
+    }
+
+    /* ---- AI 悬浮球 ---- */
+    .ai-fab {
+        bottom: 16px;
+        right: 12px;
+        width: 50px;
+        height: 50px;
+        font-size: 26px;
+    }
+
+    /* ---- AI 聊天面板：60vh，底部弹出，顶部圆角 ---- */
+    #ai-overlay {
+        align-items: flex-end;
+    }
+
+    .ai-panel {
+        width: 100vw;
+        max-width: 100vw;
+        height: 60vh;
+        max-height: 60vh;
+        border-radius: 20px 20px 0 0;
+        animation: slideUpMobile 0.3s ease;
+    }
+
+    @keyframes slideUpMobile {
+        from { transform: translateY(100%); }
+        to { transform: translateY(0); }
+    }
+
+    .ai-panel-header {
+        padding: 14px 14px 10px;
+        flex-shrink: 0;
+    }
+
+    .ai-panel-header .ai-header {
+        gap: 10px;
+    }
+
+    .ai-panel-header .ai-avatar {
+        font-size: 36px;
+    }
+
+    .ai-panel-header h3 {
+        font-size: 15px;
+    }
+
+    .ai-panel-header .ai-subtitle {
+        font-size: 11px;
+    }
+
+    .btn-close-panel {
+        font-size: 22px;
+        padding: 8px 12px;
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .ai-panel .ai-messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 10px 14px;
+        gap: 10px;
+    }
+
+    .ai-msg-bubble {
+        font-size: 13px;
+        max-width: 85%;
+    }
+
+    .ai-panel .ai-quick-actions {
+        flex-shrink: 0;
+        padding: 8px 14px;
+        gap: 6px;
+    }
+
+    .ai-quick-btn {
+        font-size: 12px;
+        padding: 6px 12px;
+        min-height: 38px;
+    }
+
+    .ai-panel .ai-input-row {
+        flex-shrink: 0;
+        padding: 8px 14px 14px;
+        gap: 8px;
+        background: white;
+    }
+
+    .ai-panel .ai-input-row input {
+        font-size: 16px;
+        min-height: 44px;
+    }
+
+    .ai-panel .ai-input-row .btn {
+        flex-shrink: 0;
+        font-size: 14px;
+        padding: 8px 14px;
+        white-space: nowrap;
+    }
+
+    /* ---- AI 页面内聊天卡片 ---- */
+    .ai-chat-card {
+        height: auto;
+        min-height: 400px;
+    }
+
+    /* ---- 威胁弹窗 ---- */
+    .threat-box {
+        padding: 28px 16px;
+        width: 90vw;
+        border-radius: 20px;
+    }
+
+    .threat-title {
+        font-size: 22px;
+    }
+
+    .threat-message {
+        font-size: 15px;
+    }
+
+    .threat-skull {
+        font-size: 60px !important;
+    }
+
+    .threat-extreme .threat-message {
+        font-size: 17px;
+    }
+
+    .threat-details {
+        font-size: 13px;
+        padding: 12px;
+    }
+
+    /* ---- 登录提示弹窗 ---- */
+    .login-prompt-icon {
+        font-size: 44px;
+    }
+
+    .login-prompt-box h3 {
+        font-size: 18px;
+    }
+
+    /* ---- 可点击区域 ≥ 44x44px ---- */
+    .expense-edit,
+    .expense-delete,
+    .budget-delete,
+    .btn-close-panel,
+    .btn,
+    .tab {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    /* 表单提交按钮全宽 */
+    #btn-expense-submit {
+        width: 100%;
+    }
+
 }

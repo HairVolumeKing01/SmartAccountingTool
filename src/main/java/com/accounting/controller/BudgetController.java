@@ -34,6 +34,14 @@ public class BudgetController {
         return budgetService.save(getUserId(request), categoryId, amount, periodType);
     }
 
+    @PutMapping("/{id}")
+    public Budget update(@PathVariable Long id, HttpServletRequest request, @RequestBody Map<String, Object> body) {
+        Long categoryId = Long.valueOf(body.get("categoryId").toString());
+        BigDecimal amount = new BigDecimal(body.get("amount").toString());
+        String periodType = (String) body.get("periodType");
+        return budgetService.update(id, getUserId(request), categoryId, amount, periodType);
+    }
+
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Long id) {
         budgetService.delete(id);

@@ -39,6 +39,18 @@ public class BudgetService {
         return budgetRepository.save(budget);
     }
 
+    public Budget update(Long id, Long userId, Long categoryId, BigDecimal amount, String periodType) {
+        Budget budget = budgetRepository.findById(id).orElseThrow(() -> new RuntimeException("预算记录不存在"));
+        if (!budget.getUserId().equals(userId)) throw new RuntimeException("无权操作");
+        Category category = categoryService.findById(categoryId);
+        if (category == null) throw new RuntimeException("分类不存在");
+        budget.setCategory(category);
+        budget.setAmount(amount);
+        budget.setPeriodType(periodType != null ? periodType : "MONTHLY");
+        budget.setUpdatedAt(LocalDateTime.now());
+        return budgetRepository.save(budget);
+    }
+
     public void delete(Long id) {
         budgetRepository.deleteById(id);
     }

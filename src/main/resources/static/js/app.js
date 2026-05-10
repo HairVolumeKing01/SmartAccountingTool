@@ -117,9 +117,11 @@ const THREAT_LEVELS = [
 
 let categories = [];
 let currentExpenses = [];
+let currentBudgets = [];
 let currentPieChart = null;
 let currentBarChart = null;
 let editingExpenseId = null;
+let editingBudgetId = null;
 
 // ===== 初始化 =====
 document.addEventListener('DOMContentLoaded', () => {
@@ -142,6 +144,7 @@ function initAppEvents() {
     document.getElementById('expense-form').addEventListener('submit', handleExpenseSubmit);
     document.getElementById('btn-expense-cancel').addEventListener('click', cancelEdit);
     document.getElementById('budget-form').addEventListener('submit', handleSaveBudget);
+    document.getElementById('btn-budget-cancel').addEventListener('click', cancelEditBudget);
     document.getElementById('btn-filter').addEventListener('click', loadExpenses);
     document.getElementById('btn-report').addEventListener('click', generateReport);
     document.getElementById('report-type').addEventListener('change', updateReportDateInputs);
@@ -465,7 +468,8 @@ async function deleteExpense(id) {
 // ===== 预算管理 =====
 async function loadBudgets() {
     if (!isLoggedIn()) return;
-    const budgets = await API.get('/api/budgets');
+    currentBudgets = await API.get('/api/budgets');
+    const budgets = currentBudgets;
     const now = new Date();
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
     const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().split('T')[0];
@@ -488,10 +492,11 @@ async function loadBudgets() {
 
     container.innerHTML = budgets.map(b => {
         const spent = b._spent || 0;
-        const pct = b.amount > 0 ? Math.min(100, (spent / b.amount) * 100) : 0;
+        const rawPct = b.amount > 0 ? (spent / b.amount) * 100 : 0;
+        const barWidth = Math.min(rawPct, 100);
         let cls = 'safe';
-        if (pct > 100) cls = 'danger';
-        else if (pct > 80) cls = 'warn';
+        if (rawPct > 100) cls = 'danger';
+        else if (rawPct > 80) cls = 'warn';
         const label = b.periodType === 'WEEKLY' ? '每周' : '月度';
         const labelCls = b.periodType === 'WEEKLY' ? 'weekly' : 'monthly';
         return `
@@ -501,13 +506,14 @@ async function loadBudgets() {
                 <div class="budget-progress">
                     <div style="display:flex;justify-content:space-between;font-size:13px">
                         <span>¥${Number(spent).toFixed(0)} / ¥${Number(b.amount).toFixed(0)}</span>
-                        <span>${pct.toFixed(0)}%</span>
+                        <span>${rawPct.toFixed(0)}%</span>
                     </div>
                     <div class="progress-bar-bg">
-                        <div class="progress-bar-fill ${cls}" style="width:${pct}%"></div>
+                        <div class="progress-bar-fill ${cls}" style="width:${barWidth}%"></div>
                     </div>
                 </div>
                 <span class="budget-period-tag ${labelCls}">${label}</span>
+                <button class="expense-edit" onclick="startEditBudget(${b.id})" title="编辑">✏️</button>
                 <button class="budget-delete" onclick="deleteBudget(${b.id})">🗑️</button>
             </div>
         `;
@@ -533,14 +539,37 @@ async function handleSaveBudget(e) {
         amount: document.getElementById('budget-amount').value,
         periodType: document.getElementById('budget-period').value
     };
-    await API.post('/api/budgets', data);
-    document.getElementById('budget-form').reset();
+    if (editingBudgetId) {
+        await API.put('/api/budgets/' + editingBudgetId, data);
+    } else {
+        await API.post('/api/budgets', data);
+    }
+    cancelEditBudget();
     await loadBudgets();
 }
 
 async function deleteBudget(id) {
     await API.del('/api/budgets/' + id);
     await loadBudgets();
+}
+
+function startEditBudget(id) {
+    const budget = currentBudgets.find(b => b.id === id);
+    if (!budget) return;
+    editingBudgetId = id;
+    document.getElementById('budget-category').value = budget.category.name;
+    document.getElementById('budget-amount').value = Number(budget.amount);
+    document.getElementById('budget-period').value = budget.periodType;
+    document.getElementById('btn-budget-submit').textContent = '💾 更新预算';
+    document.getElementById('btn-budget-cancel').style.display = '';
+    document.querySelector('#tab-budget .card').scrollIntoView({ behavior: 'smooth' });
+}
+
+function cancelEditBudget() {
+    editingBudgetId = null;
+    document.getElementById('budget-form').reset();
+    document.getElementById('btn-budget-submit').textContent = '💾 保存预算';
+    document.getElementById('btn-budget-cancel').style.display = 'none';
 }
 
 // ===== 报表 =====
@@ -676,6 +705,7 @@ function renderComparisonChart(data) {
         options: {
             responsive: true,
             plugins: {
+                legend: { position: 'bottom', labels: { padding: 16, usePointStyle: true } },
                 title: { display: true, text: '📊 ' + (data.period1Label || '') + ' VS ' + (data.period2Label || ''), font: { size: 16 } }
             },
             scales: { y: { beginAtZero: true, ticks: { callback: v => '¥' + v } } }
