@@ -16,7 +16,8 @@
       "Bash(Get-ChildItem -Path \"D:\\\\showcase\\\\SmartAccountingTool\" -Recurse -Depth 2)",
       "Bash(Select-Object FullName, Mode)",
       "Bash(Sort-Object FullName)",
-      "Bash(mvn spring-boot:run *)"
+      "Bash(mvn spring-boot:run *)",
+      "Bash(git add *)"
     ]
   }
 }
