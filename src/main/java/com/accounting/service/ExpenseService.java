@@ -24,7 +24,7 @@ public class ExpenseService {
         if (categoryId != null) {
             return expenseRepository.findByUserIdAndCategoryIdAndExpenseDateBetween(userId, categoryId, start, end);
         }
-        return expenseRepository.findByUserIdAndExpenseDateBetweenOrderByExpenseDateDesc(userId, start, end);
+        return expenseRepository.findByUserIdAndExpenseDateBetweenOrderByCreatedAtDesc(userId, start, end);
     }
 
     public Expense create(Long userId, BigDecimal amount, Long categoryId, String description, LocalDate expenseDate) {

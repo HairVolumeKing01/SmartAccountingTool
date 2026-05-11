@@ -9,7 +9,14 @@
       "PowerShell($env:JAVA_HOME = \"C:\\\\Program Files\\\\JetBrains\\\\IntelliJ IDEA Community Edition 2024.2.2\\\\jbr\"; & \"C:\\\\Program Files\\\\JetBrains\\\\IntelliJ IDEA Community Edition 2024.2.2\\\\plugins\\\\maven\\\\lib\\\\maven3\\\\bin\\\\mvn.cmd\" test -Dtest=AllInOneTest 2>&1 | Select-String -Pattern \"Tests run:|BUILD|ERROR|Failures:|Skipped:\")",
       "Bash(curl -s \"https://api.github.com/repos/anthropics/skills/contents/skills\")",
       "Bash(python3 -c \"import json,sys; [print\\(f'- {x[\\\\\"name\\\\\"]}'\\) for x in json.load\\(sys.stdin\\)]\")",
-      "Bash(curl -s \"https://api.github.com/repos/anthropics/skills/contents/skills/claude-api\")"
+      "Bash(curl -s \"https://api.github.com/repos/anthropics/skills/contents/skills/claude-api\")",
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "PowerShell(& \"C:\\\\Program Files\\\\MySQL\\\\MySQL Server 8.0\\\\bin\\\\mysql.exe\" -uroot -p123456 -e \"SELECT id, username FROM users;\" smart_accounting 2>&1)",
+      "Bash(Get-ChildItem -Path \"D:\\\\showcase\\\\SmartAccountingTool\" -Recurse -Depth 2)",
+      "Bash(Select-Object FullName, Mode)",
+      "Bash(Sort-Object FullName)",
+      "Bash(mvn spring-boot:run *)"
     ]
   }
 }

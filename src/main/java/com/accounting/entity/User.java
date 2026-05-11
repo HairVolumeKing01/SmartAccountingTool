@@ -19,6 +19,9 @@ public class User {
     @Column(unique = true, length = 36)
     private String token;
 
+    @Column(name = "token_expires_at")
+    private LocalDateTime tokenExpiresAt;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -37,5 +40,7 @@ public class User {
     public void setPassword(String password) { this.password = password; }
     public String getToken() { return token; }
     public void setToken(String token) { this.token = token; }
+    public LocalDateTime getTokenExpiresAt() { return tokenExpiresAt; }
+    public void setTokenExpiresAt(LocalDateTime tokenExpiresAt) { this.tokenExpiresAt = tokenExpiresAt; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 }

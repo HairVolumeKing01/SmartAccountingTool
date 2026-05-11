@@ -19,6 +19,9 @@ server:
   error:
     include-message: always
 
+auth:
+  rate-limit: 100.0
+
 ai:
   api-key: test-mock-key
   model: deepseek-chat

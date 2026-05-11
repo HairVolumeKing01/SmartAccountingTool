@@ -10,7 +10,9 @@ import java.util.List;
 
 public interface ExpenseRepository extends JpaRepository<Expense, Long> {
 
-    List<Expense> findByUserIdAndExpenseDateBetweenOrderByExpenseDateDesc(Long userId, LocalDate start, LocalDate end);
+    void deleteByUserId(Long userId);
+
+    List<Expense> findByUserIdAndExpenseDateBetweenOrderByCreatedAtDesc(Long userId, LocalDate start, LocalDate end);
 
     List<Expense> findByUserIdAndCategoryIdAndExpenseDateBetween(Long userId, Long categoryId, LocalDate start, LocalDate end);
 
@@ -19,4 +21,5 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long> {
 
     @Query("SELECT e.category.id, COALESCE(SUM(e.amount), 0) FROM Expense e WHERE e.userId = :userId AND e.expenseDate BETWEEN :start AND :end GROUP BY e.category.id")
     List<Object[]> sumGroupByCategory(@Param("userId") Long userId, @Param("start") LocalDate start, @Param("end") LocalDate end);
+
 }

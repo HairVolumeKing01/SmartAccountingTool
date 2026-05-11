@@ -16,6 +16,9 @@ spring:
 server:
   port: 8080
 
+auth:
+  rate-limit: 0.5
+
 ai:
-  api-key: ${DEEPSEEK_API_KEY:sk-27530cc2c756444cab39cc56752c9ed9}
+  api-key: ${DEEPSEEK_API_KEY:你的key}
   model: deepseek-chat
